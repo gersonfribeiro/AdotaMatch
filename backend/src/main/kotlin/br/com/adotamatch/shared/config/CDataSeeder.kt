@@ -26,7 +26,7 @@ class CDataSeeder(private val environment: Environment) {
     @Bean
     fun seedSampleData(pPetRepository: IPetRepository): CommandLineRunner {
         return CommandLineRunner {
-            val publicDemo = environment.matchesProfiles("demo")
+            val publicDemo = environment.matchesProfiles("demo", "hosted")
             if (pPetRepository.count() == 0L) {
                 pPetRepository.saveAll(
                     listOf(

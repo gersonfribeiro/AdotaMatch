@@ -89,9 +89,9 @@ const newPet = ref<TPetCreateRequest>({
   videoUrl: '',
   biography: '',
   behavioralNotes: '',
-  shelterName: 'Pet Shop & Abrigo Patas Amigas',
-  shelterCity: 'Ubá - MG',
-  contactWhatsapp: '32999887766',
+  shelterName: '',
+  shelterCity: '',
+  contactWhatsapp: '',
 });
 
 // Computadas
@@ -104,7 +104,9 @@ async function loadPets(): Promise<void> {
   isLoading.value = true;
   errorMessage.value = null;
   try {
-    pets.value = await CPetService.findAll();
+    if (authStore.user) {
+      pets.value = await CPetService.findAll({ pOwnerId: authStore.user.id });
+    }
   } catch (pErr: any) {
     errorMessage.value = 'Não foi possível carregar a lista de animais acolhidos.';
   } finally {

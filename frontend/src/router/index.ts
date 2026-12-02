@@ -11,6 +11,7 @@ import MyAdoptionsView from '@/features/adopter/views/MyAdoptionsView.vue';
 
 // Configuração
 import { PUBLIC_DEMO } from '@/shared/constants/C_API_CONFIG';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 
 const routes: RouteRecordRaw[] = [
   {
@@ -52,4 +53,12 @@ const routes: RouteRecordRaw[] = [
 export const router = createRouter({
   history: createWebHistory(),
   routes: PUBLIC_DEMO ? routes.filter((pRoute) => ['/', '/match', '/pets'].includes(pRoute.path)) : routes,
+});
+
+router.beforeEach((pTo) => {
+  if (pTo.path !== '/shelter' && pTo.path !== '/my-adoptions') return;
+  const auth = useAuthStore();
+  if (!auth.isAuthenticated) return '/login';
+  if (pTo.path === '/shelter' && !auth.isGuardian && !auth.isShelter) return '/match';
+  if (pTo.path === '/my-adoptions' && !auth.isAdopter) return '/match';
 });

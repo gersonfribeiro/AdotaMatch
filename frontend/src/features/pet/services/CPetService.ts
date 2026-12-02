@@ -14,6 +14,7 @@ export type TPetFilterParams = {
   species?: 'DOG' | 'CAT';
   status?: string;
   search?: string;
+  pOwnerId?: number;
 };
 
 /**

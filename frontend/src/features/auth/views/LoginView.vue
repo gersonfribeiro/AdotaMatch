@@ -2,6 +2,7 @@
 // Ecossistema Vue
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { isAxiosError } from 'axios';
 
 // PrimeVue e UI
 import Button from 'primevue/button';
@@ -12,6 +13,7 @@ import { useToast } from 'primevue/usetoast';
 
 // Stores
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
+import type { ILoginRequest, TUserRole } from '@/features/auth/models/IUser';
 
 // Router & Toast
 const router = useRouter();
@@ -22,6 +24,7 @@ const authStore = useAuthStore();
 const email = ref('');
 const password = ref('');
 const isSubmitting = ref(false);
+const showQuickAccess = import.meta.env.DEV;
 
 // Funções
 async function handleLogin(): Promise<void> {
@@ -50,11 +53,7 @@ async function handleLogin(): Promise<void> {
     });
 
     // Redireciona conforme o perfil
-    if (authStore.isShelter || authStore.isGuardian) {
-      router.push('/shelter');
-    } else {
-      router.push('/match');
-    }
+    await openProfile();
   } catch {
     // Erro gerenciado na store
   } finally {
@@ -62,9 +61,43 @@ async function handleLogin(): Promise<void> {
   }
 }
 
-function handleQuickFill(pEmail: string): void {
-  email.value = pEmail;
-  password.value = 'senha123';
+function openProfile() {
+  return router.push(authStore.isShelter || authStore.isGuardian ? '/shelter' : '/match');
+}
+
+async function handleQuickAccess(role: TUserRole, label: string): Promise<void> {
+  isSubmitting.value = true;
+  try {
+    const key = `adotamatch_quick_access_${role}`;
+    const saved = localStorage.getItem(key);
+    const credentials: ILoginRequest = saved ? JSON.parse(saved) : {
+      email: `${role.toLowerCase()}-${crypto.randomUUID()}@example.test`,
+      password: crypto.randomUUID(),
+    };
+    if (saved) {
+      try {
+        await authStore.login(credentials);
+        await openProfile();
+        return;
+      } catch (error) {
+        if (!isAxiosError(error) || error.response?.status !== 401) throw error;
+      }
+    }
+
+    await authStore.register({
+      ...credentials,
+      role,
+      name: `${label} de demonstração`,
+      phone: '00000000000',
+      city: 'Ubá - MG',
+    });
+    localStorage.setItem(key, JSON.stringify(credentials));
+    await openProfile();
+  } catch {
+    // A store apresenta os erros da API.
+  } finally {
+    isSubmitting.value = false;
+  }
 }
 </script>
 
@@ -126,7 +159,7 @@ function handleQuickFill(pEmail: string): void {
       </form>
 
       <!-- Botões de Acesso Rápido para Demonstração / Banca -->
-      <div class="pt-4 border-t border-slate-100 space-y-2">
+      <div v-if="showQuickAccess" class="pt-4 border-t border-slate-100 space-y-2">
         <span class="block text-xs font-semibold text-slate-400 uppercase tracking-wider text-center">
           Acesso Rápido de Testes (Perfis)
         </span>
@@ -134,21 +167,24 @@ function handleQuickFill(pEmail: string): void {
           <button
             type="button"
             class="p-2 rounded-lg border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 text-slate-700 transition text-center"
-            @click="handleQuickFill('adotante@adotamatch.com.br')"
+            :disabled="isSubmitting"
+            @click="handleQuickAccess('ADOPTER', 'Adotante')"
           >
             🐾 Adotante
           </button>
           <button
             type="button"
             class="p-2 rounded-lg border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 text-slate-700 transition text-center"
-            @click="handleQuickFill('protetor@adotamatch.com.br')"
+            :disabled="isSubmitting"
+            @click="handleQuickAccess('GUARDIAN', 'Protetor')"
           >
             🏡 Protetor
           </button>
           <button
             type="button"
             class="p-2 rounded-lg border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-slate-700 transition text-center"
-            @click="handleQuickFill('petshop@adotamatch.com.br')"
+            :disabled="isSubmitting"
+            @click="handleQuickAccess('SHELTER', 'Pet Shop')"
           >
             🏢 Pet Shop
           </button>

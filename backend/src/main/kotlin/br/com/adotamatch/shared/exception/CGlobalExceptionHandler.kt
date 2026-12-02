@@ -1,5 +1,6 @@
 package br.com.adotamatch.shared.exception
 
+import org.springframework.web.server.ResponseStatusException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.web.bind.MethodArgumentNotValidException
@@ -34,11 +35,14 @@ class CGlobalExceptionHandler {
      * @param pEx Exceção capturada em tempo de execução.
      * @returns ProblemDetail com status 500.
      */
+    @ExceptionHandler(ResponseStatusException::class)
+    fun handleResponseStatus(pEx: ResponseStatusException): ProblemDetail = pEx.body
+
     @ExceptionHandler(Exception::class)
     fun handleGenericException(pEx: Exception): ProblemDetail {
         val problem = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR)
         problem.title = "Ocorreu um erro interno no servidor"
-        problem.detail = pEx.message ?: "Erro inesperado ao processar a requisição."
+        problem.detail = "Erro inesperado ao processar a requisição."
         return problem
     }
 }

@@ -79,9 +79,12 @@ class CPetService(
      * @returns DTO do animal com as alterações persistidas.
      */
     @Transactional
-    fun update(pId: Long, pRequest: CPetUpdateRequest): CPetResponse {
+    fun update(pId: Long, pRequest: CPetUpdateRequest, pOwnerId: Long? = null): CPetResponse {
         val existingPet = petRepository.findById(pId).orElseThrow {
             ResponseStatusException(HttpStatus.NOT_FOUND, "Animal com id $pId não encontrado.")
+        }
+        if (pOwnerId != null && existingPet.registeredByUserId != pOwnerId) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Animal de outro mantenedor.")
         }
         pRequest.applyToEntity(existingPet)
         val updated = petRepository.save(existingPet)
@@ -93,7 +96,10 @@ class CPetService(
      * @param pId Identificador único do animal.
      */
     @Transactional
-    fun delete(pId: Long) {
+    fun delete(pId: Long, pOwnerId: Long? = null) {
+        if (pOwnerId != null && findById(pId).registeredByUserId != pOwnerId) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Animal de outro mantenedor.")
+        }
         if (!petRepository.existsById(pId)) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Animal com id $pId não encontrado.")
         }

@@ -8,6 +8,10 @@ import type { IUser, ILoginRequest, IRegisterRequest } from '@/features/auth/mod
  * @description Serviço responsável pelas chamadas HTTP de autenticação e perfis de usuário.
  */
 export class CAuthService {
+  public static async logout(): Promise<void> {
+    await CHttpClient.getInstance().post('/auth/logout');
+  }
+
   /**
    * @description Realiza o login do usuário por e-mail e senha.
    * @param pRequest Credenciais de acesso.

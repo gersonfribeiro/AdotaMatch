@@ -173,6 +173,13 @@ function handleClose(): void {
     </div>
 
     <!-- Formulário de Envio -->
+    <p v-else-if="!authStore.isAuthenticated" class="py-4 text-sm text-slate-600">
+      <RouterLink to="/login" class="font-semibold text-indigo-700" @click="handleClose">Entre como adotante</RouterLink>
+      para enviar uma manifestação de interesse.
+    </p>
+    <p v-else-if="!authStore.isAdopter" class="py-4 text-sm text-slate-600">
+      Use uma conta de adotante para enviar uma manifestação de interesse.
+    </p>
     <form v-else class="space-y-4 pt-2" @submit.prevent="handleSubmit">
       <p class="text-xs text-slate-500">
         Seu dossiê de perfil socioambiental e o score de compatibilidade calculado serão enviados para a equipe responsável pela triagem ética do animal.

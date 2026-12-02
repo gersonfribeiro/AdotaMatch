@@ -4,6 +4,7 @@ import { defineStore } from 'pinia';
 
 // Services
 import { CAuthService } from '@/features/auth/services/CAuthService';
+import { CHttpClient } from '@/shared/services/CHttpClient';
 
 // Types e Interfaces
 import type { IUser, ILoginRequest, IRegisterRequest } from '@/features/auth/models/IUser';
@@ -14,6 +15,7 @@ const STORAGE_KEY = 'adotamatch_user';
 export const useAuthStore = defineStore('auth', () => {
   // Reativas - Ref
   const user = ref<IUser | null>(loadInitialUser());
+  CHttpClient.setSessionToken(user.value?.token);
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
 
@@ -48,6 +50,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   function saveUser(pUser: IUser | null): void {
     user.value = pUser;
+    CHttpClient.setSessionToken(pUser?.token);
     if (pUser) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(pUser));
     } else {
@@ -62,7 +65,10 @@ export const useAuthStore = defineStore('auth', () => {
       const loggedUser = await CAuthService.login(pCredentials);
       saveUser(loggedUser);
     } catch (pErr: any) {
-      errorMessage.value = pErr?.response?.data?.message || 'E-mail ou senha inválidos.';
+      errorMessage.value = pErr?.response?.data?.detail || pErr?.response?.data?.message ||
+        (pErr?.response?.status === 401
+          ? 'E-mail ou senha inválidos.'
+          : 'Não foi possível conectar ao serviço de autenticação.');
       throw pErr;
     } finally {
       isLoading.value = false;
@@ -84,6 +90,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function logout(): void {
+    void CAuthService.logout().catch(() => undefined);
     saveUser(null);
   }
 

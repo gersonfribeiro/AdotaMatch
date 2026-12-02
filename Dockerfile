@@ -3,7 +3,9 @@ WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
-ENV VITE_PUBLIC_DEMO=true
+ARG VITE_PUBLIC_DEMO=false
+ENV VITE_PUBLIC_DEMO=${VITE_PUBLIC_DEMO}
+ENV VITE_HOSTED_DEMO=true
 RUN npm run build
 
 FROM maven:3.9-eclipse-temurin-21 AS backend
@@ -16,7 +18,7 @@ RUN mvn -B -Dmaven.test.skip=true package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=backend /app/target/adotamatch-backend-*.jar ./adotamatch.jar
-ENV SPRING_PROFILES_ACTIVE=demo
+ENV SPRING_PROFILES_ACTIVE=hosted
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=45 -XX:+UseSerialGC"
 EXPOSE 10000
 USER 10001

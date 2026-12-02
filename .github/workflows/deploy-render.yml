@@ -30,9 +30,10 @@ jobs:
         shell: bash
         run: |
           docker run --detach --name adotamatch-demo --publish 127.0.0.1:10000:10000 adotamatch-demo
-          curl --fail --silent --show-error --retry 30 --retry-connrefused \
+          curl --fail --silent --show-error --retry 30 --retry-all-errors \
             --retry-delay 3 --max-time 5 http://127.0.0.1:10000/api/v1/pets >/dev/null
           python3 specs/ensaio_adotamatch.py http://127.0.0.1:10000
+          python3 specs/verificar_cadastro_animal.py http://127.0.0.1:10000
 
       - name: Mostrar os logs da demonstração em caso de falha
         if: failure()
@@ -60,7 +61,7 @@ jobs:
             --max-time 30 --request POST --url-query "ref=$GITHUB_SHA" "$RENDER_DEPLOY_HOOK_URL")
           case "$status" in
             200|202)
-              echo "Render aceitou a solicitação de deploy do commit `$GITHUB_SHA` (HTTP $status)." >> "$GITHUB_STEP_SUMMARY"
+              printf 'Render aceitou a solicitação de deploy do commit %s (HTTP %s).\n' "$GITHUB_SHA" "$status" >> "$GITHUB_STEP_SUMMARY"
               ;;
             *)
               echo "::error::O Render recusou a solicitação de deploy (HTTP $status)."

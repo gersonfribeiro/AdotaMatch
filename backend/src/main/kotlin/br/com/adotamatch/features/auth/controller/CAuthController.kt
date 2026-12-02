@@ -45,15 +45,15 @@ class CAuthController(
         return ResponseEntity.ok(response)
     }
 
-    /**
-     * @description Recupera os dados do usuário autenticado a partir do ID.
-     * @param pId Identificador do usuário.
-     * @returns Resposta HTTP 200 OK com o perfil atualizado.
-     */
+    /** @description Recupera o perfil da sessão atual. */
     @GetMapping("/me")
-    @Operation(summary = "Obter Dados da Sessão", description = "Retorna os dados do usuário a partir do identificador")
-    fun me(@RequestParam pId: Long): ResponseEntity<CUserAuthResponse> {
-        val response = authService.findById(pId)
-        return ResponseEntity.ok(response)
+    fun me(@RequestHeader(name = "Authorization", required = false) pAuthorization: String?): CUserAuthResponse =
+        authService.currentProfile(pAuthorization)
+
+    /** @description Encerra a sessão atual. */
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun logout(@RequestHeader(name = "Authorization", required = false) pAuthorization: String?) {
+        authService.logout(pAuthorization)
     }
 }
